@@ -8,6 +8,7 @@
 #include <dt-bindings/zmk/keys.h>
 #include <dt-bindings/zmk/bt.h>
 #include <dt-bindings/zmk/rgb.h>
+#include <dt-bindings/zmk/pointing.h>
 
 / {
     chosen {
@@ -48,12 +49,12 @@
             // -----------------------------------------------------------------------------------------
             // |  TAB |  1  |  2  |  3  |  4  |  5    |  LCTRL | RCTRL |  6  |  7  |  8  |  9  |  0  | BSPC |
             // | CTRL | BT1 | BT2 | BT3 | BT4 | BT5   |  LALT  | RALT  | LFT | DWN |  UP | RGT | VOL- | VOL+ |
-            // | SHFT | BTCR| RGB | RST | BOOT| Unlock|        |       |     | MENU|     |     | MUTE |      |
+            // | SHFT | BTCR| RGB | RST | BOOT| Unlock|        |       |MOUSE| MENU|     |     | MUTE |      |
             //                    | GUI |     | SPC   |        | ENT   |     | ALT |
             bindings = <
                 &kp TAB   &kp N1       &kp N2          &kp N3       &kp N4       &kp N5       &kp LCTRL &kp RCTRL &kp N6   &kp N7   &kp N8 &kp N9    &kp N0 &kp BSPC
                 &kp LCTRL &bt BT_SEL 0 &bt BT_SEL 1    &bt BT_SEL 2 &bt BT_SEL 3 &bt BT_SEL 4 &kp LALT  &kp RALT  &kp LEFT &kp DOWN &kp UP &kp RIGHT &kp C_VOL_DN &kp C_VOL_UP
-                &kp LSHFT &bt BT_CLR   &rgb_ug RGB_TOG &sys_reset   &bootloader  &studio_unlock                   &trans   &kp K_APP &trans &trans    &kp C_MUTE &trans
+                &kp LSHFT &bt BT_CLR   &rgb_ug RGB_TOG &sys_reset   &bootloader  &studio_unlock                   &tog 4   &kp K_APP &trans &trans    &kp C_MUTE &trans
                                                        &kp LGUI     &trans       &kp SPACE                        &kp LGUI &trans   &kp SPACE
             >;
         };
@@ -91,13 +92,22 @@
             >;
         };
 
-        extra_layer_2 {
-            display-name = "EXTRA 2";
+        mouse_layer {
+            display-name = "MOUSE";
+            // Toggle on with LOWER + N; toggle off with N or ESC.
+            // Move on H J K L (same as the arrows on NUMBER), scroll on Y U I O.
+            // Clicks: F = left, D = right, S = middle, SPACE = left (hold to drag).
+            // CTRL / SHIFT / thumbs pass through for Ctrl+click and Shift+click.
+            // -----------------------------------------------------------------------------------------
+            // |  TAB |     |     |     |     |     |       |       | SC← | SC↓ | SC↑ | SC→ |     |      |
+            // | CTRL |     | MCLK| RCLK| LCLK|     |       |       | MV← | MV↓ | MV↑ | MV→ |     |      |
+            // | SHFT |     |     |     |     |     |               | EXIT|     |     |     |     | EXIT |
+            //                    | GUI | LWR | LCLK|               | ENT | RSE | ALT |
             bindings = <
-                &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans               &trans &trans &trans &trans &trans &trans
-                                     &trans &trans &trans               &trans &trans &trans       
+                &trans &none &none     &none     &none     &none &trans &trans &msc SCRL_LEFT &msc SCRL_DOWN &msc SCRL_UP &msc SCRL_RIGHT &none &none
+                &trans &none &mkp MCLK &mkp RCLK &mkp LCLK &none &trans &trans &mmv MOVE_LEFT &mmv MOVE_DOWN &mmv MOVE_UP &mmv MOVE_RIGHT &none &none
+                &trans &none &none     &none     &none     &none               &tog 4         &none          &none        &none           &none &tog 4
+                                       &trans    &trans    &mkp LCLK           &trans         &trans         &trans
             >;
         };
 
