@@ -8,6 +8,60 @@
 #include <dt-bindings/zmk/keys.h>
 #include <dt-bindings/zmk/bt.h>
 #include <dt-bindings/zmk/rgb.h>
+/* Keyboard mouse speed: ZMK defaults are 600 (move) and 10 (scroll). */
+#define ZMK_POINTING_DEFAULT_MOVE_VAL 900
+#define ZMK_POINTING_DEFAULT_SCRL_VAL 15
+
+#include <dt-bindings/zmk/pointing.h>
+#include <zephyr/dt-bindings/input/input-event-codes.h>
+
+/* Turbo speeds, used while the left thumb (LOWER position) is held in mouse mode. */
+#define TURBO_MOVE_VAL 2500
+#define TURBO_SCRL_VAL 40
+
+/* Acceleration: a held key starts slow and reaches full speed after 500 ms.
+ * Move uses a curve (exponent 2) so short taps stay precise; scroll ramps linearly
+ * (exponent 1) so a quick tap still scrolls. */
+&mmv {
+    time-to-max-speed-ms = <500>;
+    acceleration-exponent = <2>;
+};
+
+&msc {
+    time-to-max-speed-ms = <500>;
+    acceleration-exponent = <1>;
+};
+
+/ {
+    behaviors {
+        mmv_turbo: mmv_turbo {
+            compatible = "zmk,behavior-input-two-axis";
+            #binding-cells = <1>;
+            x-input-code = <INPUT_REL_X>;
+            y-input-code = <INPUT_REL_Y>;
+            time-to-max-speed-ms = <100>;
+            acceleration-exponent = <1>;
+        };
+        msc_turbo: msc_turbo {
+            compatible = "zmk,behavior-input-two-axis";
+            #binding-cells = <1>;
+            x-input-code = <INPUT_REL_HWHEEL>;
+            y-input-code = <INPUT_REL_WHEEL>;
+            time-to-max-speed-ms = <100>;
+            acceleration-exponent = <0>;
+        };
+    };
+
+    mmv_turbo_input_listener {
+        compatible = "zmk,input-listener";
+        device = <&mmv_turbo>;
+    };
+
+    msc_turbo_input_listener {
+        compatible = "zmk,input-listener";
+        device = <&msc_turbo>;
+    };
+};
 
 / {
     chosen {
@@ -48,12 +102,12 @@
             // -----------------------------------------------------------------------------------------
             // |  TAB |  1  |  2  |  3  |  4  |  5    |  LCTRL | RCTRL |  6  |  7  |  8  |  9  |  0  | BSPC |
             // | CTRL | BT1 | BT2 | BT3 | BT4 | BT5   |  LALT  | RALT  | LFT | DWN |  UP | RGT | VOL- | VOL+ |
-            // | SHFT | BTCR| RGB | RST | BOOT| Unlock|        |       |     | MENU|     |     | MUTE |      |
+            // | SHFT | BTCR| RGB | RST | BOOT| Unlock|        |       |MOUSE| MENU|     |     | MUTE |      |
             //                    | GUI |     | SPC   |        | ENT   |     | ALT |
             bindings = <
                 &kp TAB   &kp N1       &kp N2          &kp N3       &kp N4       &kp N5       &kp LCTRL &kp RCTRL &kp N6   &kp N7   &kp N8 &kp N9    &kp N0 &kp BSPC
                 &kp LCTRL &bt BT_SEL 0 &bt BT_SEL 1    &bt BT_SEL 2 &bt BT_SEL 3 &bt BT_SEL 4 &kp LALT  &kp RALT  &kp LEFT &kp DOWN &kp UP &kp RIGHT &kp C_VOL_DN &kp C_VOL_UP
-                &kp LSHFT &bt BT_CLR   &rgb_ug RGB_TOG &sys_reset   &bootloader  &studio_unlock                   &trans   &kp K_APP &trans &trans    &kp C_MUTE &trans
+                &kp LSHFT &bt BT_CLR   &rgb_ug RGB_TOG &sys_reset   &bootloader  &studio_unlock                   &tog 4   &kp K_APP &trans &trans    &kp C_MUTE &trans
                                                        &kp LGUI     &trans       &kp SPACE                        &kp LGUI &trans   &kp SPACE
             >;
         };
@@ -91,23 +145,35 @@
             >;
         };
 
-        extra_layer_2 {
-            display-name = "EXTRA 2";
+        mouse_layer {
+            display-name = "MOUSE";
+            // Toggle on with LOWER + N; toggle off with N or ESC.
+            // Move on H J K L (same as the arrows on NUMBER), scroll on Y U I O.
+            // Clicks: F = left, D = right, S = middle, SPACE = left (hold to drag).
+            // Hold the left thumb LOWER key for TURBO (fast move/scroll right away).
+            // CTRL / SHIFT / other thumbs pass through for Ctrl+click and Shift+click.
+            // -----------------------------------------------------------------------------------------
+            // |  TAB |     |     |     |     |     |       |       | SC← | SC↓ | SC↑ | SC→ |     |      |
+            // | CTRL |     | MCLK| RCLK| LCLK|     |       |       | MV← | MV↓ | MV↑ | MV→ |     |      |
+            // | SHFT |     |     |     |     |     |               | EXIT|     |     |     |     | EXIT |
+            //                    | GUI |TURBO| LCLK|               | ENT | RSE | ALT |
             bindings = <
-                &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans               &trans &trans &trans &trans &trans &trans
-                                     &trans &trans &trans               &trans &trans &trans       
+                &trans &none &none     &none     &none     &none &trans &trans &msc SCRL_LEFT &msc SCRL_DOWN &msc SCRL_UP &msc SCRL_RIGHT &none &none
+                &trans &none &mkp MCLK &mkp RCLK &mkp LCLK &none &trans &trans &mmv MOVE_LEFT &mmv MOVE_DOWN &mmv MOVE_UP &mmv MOVE_RIGHT &none &none
+                &trans &none &none     &none     &none     &none               &tog 4         &none          &none        &none           &none &tog 4
+                                       &trans    &mo 5     &mkp LCLK           &trans         &trans         &trans
             >;
         };
 
-        extra_layer_3 {
-            display-name = "EXTRA 3";
+        mouse_turbo_layer {
+            display-name = "TURBO";
+            // Held from MOUSE via the left thumb LOWER key. Same keys, fast speeds; clicks
+            // and EXIT fall through to MOUSE.
             bindings = <
-                &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans
-                &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans &trans
+                &trans &trans &trans &trans &trans &trans &trans &trans &msc_turbo MOVE_X(-TURBO_SCRL_VAL) &msc_turbo MOVE_Y(-TURBO_SCRL_VAL) &msc_turbo MOVE_Y(TURBO_SCRL_VAL) &msc_turbo MOVE_X(TURBO_SCRL_VAL) &trans &trans
+                &trans &trans &trans &trans &trans &trans &trans &trans &mmv_turbo MOVE_X(-TURBO_MOVE_VAL) &mmv_turbo MOVE_Y(TURBO_MOVE_VAL) &mmv_turbo MOVE_Y(-TURBO_MOVE_VAL) &mmv_turbo MOVE_X(TURBO_MOVE_VAL) &trans &trans
                 &trans &trans &trans &trans &trans &trans               &trans &trans &trans &trans &trans &trans
-                                     &trans &trans &trans               &trans &trans &trans       
+                                     &trans &trans &trans               &trans &trans &trans
             >;
         };
 
